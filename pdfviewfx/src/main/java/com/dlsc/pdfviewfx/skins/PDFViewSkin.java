@@ -19,7 +19,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Service;
 import javafx.concurrent.Task;
-import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
@@ -37,6 +36,8 @@ import javafx.scene.control.*;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -1309,7 +1310,7 @@ public class PDFViewSkin extends SkinBase<PDFView> {
                 highlightSelection(pageNumber, scale, bufferedImage);
             }
 
-            return SwingFXUtils.toFXImage(bufferedImage, null);
+            return toFXImage(bufferedImage);
         }
 
         private void highlightSearchResults(int pageNumber, float scale, BufferedImage bufferedImage) {
@@ -1356,6 +1357,18 @@ public class PDFViewSkin extends SkinBase<PDFView> {
                 });                
             }
         }
+    }
+
+    static Image toFXImage(BufferedImage bufferedImage) {
+        int width = bufferedImage.getWidth();
+        int height = bufferedImage.getHeight();
+        WritableImage image = new WritableImage(width, height);
+        int[] pixels = new int[width];
+        for (int y = 0; y < height; y++) {
+            bufferedImage.getRGB(0, y, width, 1, pixels, 0, width);
+            image.getPixelWriter().setPixels(0, y, width, 1, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        }
+        return image;
     }
 
     private void updatePagesList() {
