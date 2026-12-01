@@ -60,6 +60,22 @@
         <local.repository.path>/tmp/repository</local.repository.path>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.version>3.10.2</maven.version>
+        <version.antrun.plugin>3.2.0</version.antrun.plugin>
+        <version.compiler.plugin>3.16.0</version.compiler.plugin>
+        <version.dependency.plugin>3.11.0</version.dependency.plugin>
+        <version.deploy.plugin>3.2.0</version.deploy.plugin>
+        <version.enforcer.plugin>3.7.0</version.enforcer.plugin>
+        <version.failsafe.plugin>3.6.1</version.failsafe.plugin>
+        <version.install.plugin>3.2.0</version.install.plugin>
+        <version.jar.plugin>3.5.1</version.jar.plugin>
+        <version.javadoc.plugin>3.12.0</version.javadoc.plugin>
+        <version.jreleaser.plugin>1.27.0</version.jreleaser.plugin>
+        <version.central-publishing.plugin>0.12.0</version.central-publishing.plugin>
+        <version.resources.plugin>3.5.0</version.resources.plugin>
+        <version.site.plugin>3.22.0</version.site.plugin>
+        <version.surefire.plugin>3.6.1</version.surefire.plugin>
+        <version.versions.plugin>2.25.3</version.versions.plugin>
     </properties>
 
     <dependencyManagement>
@@ -80,7 +96,7 @@
             <dependency>
                 <groupId>org.controlsfx</groupId>
                 <artifactId>controlsfx</artifactId>
-                <version>11.2.4</version>
+                <version>11.2.7</version>
             </dependency>
 
             <dependency>
@@ -104,7 +120,7 @@
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
-                <version>3.20.0</version>
+                <version>3.22.0</version>
             </dependency>
 
             <!-- Testing -->
@@ -120,6 +136,18 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>extra-enforcer-rules</artifactId>
+                        <version>1.13.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>

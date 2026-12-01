@@ -115,7 +115,7 @@
             <plugin>
                 <groupId>one.jpro</groupId>
                 <artifactId>jpro-maven-plugin</artifactId>
-                <version>2026.3.1</version>
+                <version>2026.5.0</version>
                 <configuration>
                     <visible>false</visible>
                     <mainClassName>
