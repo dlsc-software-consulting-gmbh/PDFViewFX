@@ -24,16 +24,21 @@ import static org.junit.Assert.assertTrue;
 
 public class PDFViewSkinLifecycleTest {
 
+    private static boolean javafxStarted;
+
     @BeforeClass
     public static void startJavaFX() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         Platform.startup(started::countDown);
         assertTrue("JavaFX toolkit did not start", started.await(10, TimeUnit.SECONDS));
+        javafxStarted = true;
     }
 
     @AfterClass
     public static void stopJavaFX() {
-        Platform.exit();
+        if (javafxStarted) {
+            Platform.exit();
+        }
     }
 
     @Test
