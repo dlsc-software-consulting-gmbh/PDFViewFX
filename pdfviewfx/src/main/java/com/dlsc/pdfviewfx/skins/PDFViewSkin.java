@@ -53,7 +53,7 @@ import java.awt.image.BufferedImage;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.*;
-import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
@@ -66,7 +66,7 @@ public class PDFViewSkin extends SkinBase<PDFView> {
     private static final double PAGE_ASPECT_RATIO = Math.sqrt(2);
 
     // Access to PDF document must be single threaded (see Apache PdfBox website FAQs)
-    private final Executor EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, PDFView.class.getSimpleName() + " Thread");
         thread.setDaemon(true);
         return thread;
@@ -79,8 +79,12 @@ public class PDFViewSkin extends SkinBase<PDFView> {
     private final ListView<PageSearchResult> searchResultListView = new ListView<>();
 
     private final Map<Integer, Image> imageCache = new HashMap<>();
-    
-    private SelectionService selectionService = new SelectionService();
+
+    private final Set<RenderService> renderServices = new HashSet<>();
+
+    private boolean disposed;
+
+    private final SelectionService selectionService = new SelectionService();
 
     /**
      * Returns the text stored for the given key in the resource bundle of the view.
@@ -740,7 +744,7 @@ public class PDFViewSkin extends SkinBase<PDFView> {
                 pendingSearchResultReveal = pdfView.getSelectedSearchResult() != null;
                 bounceSearchResult();
             });
-            pdfView.getSearchResults().addListener((Observable it) -> mainAreaRenderService.restart());
+            pdfView.getSearchResults().addListener((Observable it) -> mainAreaRenderService.restartIfActive());
             pdfView.selectionProperty().addListener((Observable it) -> mainAreaRenderService.restartLater());
 
             mainAreaRenderService.setOnSucceeded(evt -> {
@@ -997,7 +1001,7 @@ public class PDFViewSkin extends SkinBase<PDFView> {
 
             setContent(pane);
 
-            mainAreaRenderService.setExecutor(EXECUTOR);
+            mainAreaRenderService.setExecutor(executorService);
             mainAreaRenderService.scaleProperty().bind(pdfView.pageScaleProperty().multiply(pdfView.zoomFactorProperty()));
             mainAreaRenderService.pageProperty().bind(pdfView.pageProperty());
             mainAreaRenderService.valueProperty().addListener(it -> {
@@ -1138,7 +1142,7 @@ public class PDFViewSkin extends SkinBase<PDFView> {
         }
 
         private void restartRendering() {
-            mainAreaRenderService.restart();
+            mainAreaRenderService.restartIfActive();
         }
 
         private Image getImage() {
@@ -1212,12 +1216,19 @@ public class PDFViewSkin extends SkinBase<PDFView> {
 
         public RenderService(boolean thumbnailRenderer) {
             this.thumbnailRenderer = thumbnailRenderer;
+            renderServices.add(this);
 
-            setExecutor(EXECUTOR);
+            setExecutor(executorService);
 
-            InvalidationListener restartListener = it -> restart();
+            InvalidationListener restartListener = it -> restartIfActive();
             page.addListener(restartListener);
             scale.addListener(restartListener);
+        }
+
+        private void restartIfActive() {
+            if (!disposed) {
+                restart();
+            }
         }
 
         private final FloatProperty scale = new SimpleFloatProperty();
@@ -1251,16 +1262,18 @@ public class PDFViewSkin extends SkinBase<PDFView> {
         }
         
         public void restartLater() {
-            if (isRunning()) {
-                restartLater = true;
-            } else {
-                restart();
+            if (!disposed) {
+                if (isRunning()) {
+                    restartLater = true;
+                } else {
+                    restart();
+                }
             }
         }
         
         @Override
         protected void succeeded() {
-            if (restartLater) {
+            if (!disposed && restartLater) {
                 restartLater = false;
                 restart();
             }
@@ -1637,5 +1650,14 @@ public class PDFViewSkin extends SkinBase<PDFView> {
         public int hashCode() {
             return Objects.hash(pageNumber, searchText);
         }
+    }
+
+    @Override
+    public void dispose() {
+        disposed = true;
+        renderServices.forEach(RenderService::cancel);
+        renderServices.clear();
+        executorService.shutdown();
+        super.dispose();
     }
 }
